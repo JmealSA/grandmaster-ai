@@ -1,0 +1,16 @@
+Grandmaster AI
+
+Extract the entire folder before starting. Install Node.js 24 LTS and Python 3.11+.
+Open a terminal in this folder. Run setup once while connected to the internet.
+Setup installs Stockfish and the other dependencies. After setup, launch offline.
+
+Windows PowerShell
+  .\setup-windows.ps1
+  .\launch-windows.ps1
+
+macOS Terminal
+  bash setup-macos.command
+  bash launch-macos.command
+
+The dist folder includes the compiled interface. The local server is required.
+Read README.md for detailed instructions, optional models and troubleshooting.

@@ -1,0 +1,19 @@
+# Architecture
+
+## Processes
+
+The browser loads a Vite production bundle with React, TypeScript, Tailwind CSS, Lucide, Recharts, Chessground, chess.js and local variable fonts. Secondary routes are lazy chunks. All resources use the same origin. The launch script runs one Uvicorn process on loopback. No web socket or external API is needed. Requests are short JSON exchanges. A client-side queue consumes sequential report requests while the UI stays interactive.
+
+- `src/core.ts` owns deterministic rules for ratings, scheduling, skill measurements, card selection, Elo history, puzzle CSV and game replay. `src/openings.ts` and `src/lessons.ts` define the study material.
+- `src/store.ts` publishes immutable snapshots to React. Edits are serialized and coalesced. One SQLite row stores the profile JSON and a monotonic revision. A conditional UPDATE prevents lost updates across tabs. Conflicts surface as an export and reload warning. The snapshot keeps backup roundtrips straightforward and is intended for a personal library. The app currently serializes the full profile on edits. Large game archives or huge puzzle imports increase save cost and memory usage.
+- `src/ui.tsx` supplies orientation, piece movement, promotion dialogs, arrows, legal destination maps, move navigation, audio and evaluation bars. chess.js constructs legal moves and detects game outcomes from the replayed starting FEN and UCI sequence.
+- `src/Play.tsx` owns the current clock, move submission, side selection, difficulty, undo and result handling. On completion the active game moves to history. Report processing continues across routes and resumes after reload. Every processed ply is saved. Only significant errors by the reviewed color create cards.
+- `src/Review.tsx` handles PGN/FEN exchange, custom board editing, branches, report display, historical replay and coaching. `src/Learn.tsx` implements the three academies and repertoire trees. `src/Tactics.tsx` implements puzzles and specialized practice. Home, Analytics and Preferences use the same local history.
+- `server/main.py` serves static files and the JSON API. GET /api/profile reads the current revision. POST /api/profile replaces it conditionally. GET /api/system reports resources and local models. POST /api/validate checks FEN and optional UCI history. POST /api/bot and /api/analysis call independent workers. POST /api/coach asks a locally installed model to rank a bounded list of observations. No model text becomes a move or an evaluation.
+- `server/engine.py` uses python-chess and asynchronous UCI. Each worker owns a process and serializes searches behind an asyncio lock. Bot and analysis requests can run simultaneously. Cancellation disconnects the active search and releases its worker. A failed engine is restarted once. A bounded in-memory cache stores up to 2,000 static searches keyed by FEN, search options, number of variations and root restriction. History-dependent scores bypass this cache. Syzygy is probed separately for matching local positions.
+
+## Operational boundaries
+
+The machine running FastAPI owns the profile. The local service assumes a single trusted person, has no login system and is intended only for loopback. Host and cross-origin checks reduce unintended browser access. No secrets, stockfish executable, model weights, downloaded game collections, test profiles, compiled bundle or operating-system-specific virtual environment are shipped in the source archive.
+
+The skill and rating formulas are in the README. Move loss thresholds and personality weights are application heuristics. All displayed principal variations and scores come directly from the engine or terminal board state. A lesson objective can be an illustrative strategic move instead of an engine optimum. A single missed move can have several explanations. Theme labels use verifiable properties and do not claim a complete tactical proof.
